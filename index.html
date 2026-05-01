@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HabitSlot">
+<meta name="theme-color" content="#1E1B4B">
+<link rel="manifest" href="manifest.json">
+<title>HabitSlot</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:#0F172A;color:#E2E8F0;font-family:'Courier New',monospace;max-width:430px;margin:0 auto;display:flex;flex-direction:column;height:100%;position:relative;-webkit-font-smoothing:antialiased}
+input,button{font-family:'Courier New',monospace}
+button{cursor:pointer;border:none}
+
+/* Header */
+#hdr{background:linear-gradient(135deg,#1E1B4B,#312E81);padding:16px 20px 10px;border-bottom:1px solid rgba(129,140,248,0.2);flex-shrink:0}
+#hdr h1{font-size:22px;font-weight:900;letter-spacing:3px;color:#A5B4FC}
+#hdr p{font-size:9px;color:#6B7280;margin-top:1px;letter-spacing:2px}
+
+/* Toast */
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);padding:9px 20px;border-radius:8px;z-index:9999;font-size:11px;box-shadow:0 4px 24px rgba(0,0,0,0.6);white-space:nowrap;letter-spacing:.5px;display:none;pointer-events:none}
+
+/* Content */
+#content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:68px}
+
+/* Bottom nav */
+#bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#1E293B;border-top:1px solid rgba(129,140,248,0.15);display:flex;justify-content:space-around;padding:6px 0 max(8px,env(safe-area-inset-bottom));z-index:100}
+.nb{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 10px;color:#475569;transition:color .2s;min-width:0}
+.nb.on{color:#818CF8}
+.nb .ni{font-size:20px;line-height:1}
+.nb .nl{font-size:8px;font-weight:bold;letter-spacing:.5px}
+
+/* Tabs */
+.tab{padding:16px;display:none}
+.tab.on{display:block}
+
+/* Cards */
+.c{background:#1E293B;border-radius:10px;padding:14px;border:1px solid rgba(129,140,248,0.08);margin-bottom:14px}
+.c:last-child{margin-bottom:0}
+
+/* Stats */
+.sg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.sc{background:#1E293B;border-radius:10px;padding:16px 8px;text-align:center;border:1px solid rgba(129,140,248,0.08)}
+.sc .si{font-size:24px}
+.sc .sv{font-size:26px;font-weight:900;color:#818CF8;line-height:1.1}
+.sc .sl{font-size:10px;color:#475569;margin-top:2px;letter-spacing:1px}
+
+/* Progress */
+.pt{background:#0F172A;border-radius:99px;height:10px;overflow:hidden;margin-bottom:6px}
+.pf{height:100%;border-radius:99px;background:linear-gradient(90deg,#6D28D9,#818CF8);transition:width .6s ease}
+
+/* Section label */
+.sl{font-size:10px;color:#64748B;margin-bottom:10px;letter-spacing:1px;font-weight:900}
+
+/* Tier pills */
+#tpills{display:flex;gap:6px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+.tp{padding:5px 12px;border-radius:99px;font-size:11px;font-weight:900;border:1px solid;letter-spacing:.5px}
+
+/* Habit items */
+.hi{background:#1E293B;border-radius:10px;padding:14px;margin-bottom:10px;border:1px solid rgba(129,140,248,0.08);display:flex;align-items:center;gap:10px}
+.hn{font-size:13px;font-weight:bold;color:#E2E8F0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd{font-size:11px;color:#64748B;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db{background:#16A34A;color:#fff;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:bold;flex-shrink:0}
+
+/* Modal */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,0.8);display:none;align-items:center;justify-content:center;z-index:200;padding:24px}
+.mo.on{display:flex}
+.mb{background:#1E293B;border-radius:14px;padding:20px;width:100%;max-width:380px;border:1px solid rgba(129,140,248,0.2)}
+.mi{width:100%;background:#0F172A;border:1px solid #334155;border-radius:8px;padding:11px 12px;color:#E2E8F0;font-size:13px;margin-bottom:10px;outline:none}
+.mi:last-of-type{margin-bottom:16px}
+
+/* Buttons */
+.bp{background:linear-gradient(135deg,#6D28D9,#7C3AED);color:#fff;border-radius:8px;padding:11px;font-size:13px;font-weight:bold}
+.bc{background:#334155;color:#E2E8F0;border-radius:8px;padding:11px;font-size:13px;font-weight:bold}
+.bd{background:rgba(127,29,29,0.15);color:#FCA5A5;border:1px solid #7F1D1D;border-radius:8px;font-weight:bold}
+.row{display:flex;gap:10px}
+.row button{flex:1}
+
+/* Clip circles */
+.cc{width:28px;height:28px;border-radius:50%;display:inline-block;border:2.5px solid rgba(255,255,255,0.1);transition:transform .15s,box-shadow .15s,border .15s}
+.cc.on{transform:scale(1.3)}
+
+/* Milestone */
+.mi-item{display:flex;align-items:center;gap:12px;padding:14px;background:#1E293B;border-radius:10px;margin-bottom:8px;border:1px solid transparent}
+.mi-item.done{border-color:rgba(22,163,74,0.3)}
+.mi-item.curr{border-color:rgba(245,158,11,0.3)}
+.mi-item.lock{opacity:.55}
+
+/* Canvas */
+#wc{display:flex;justify-content:center;margin-bottom:14px}
+#bwc{display:flex;justify-content:center;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <h1>🎰 HABITSLOT</h1>
+  <p>INTERMITTENT REINFORCEMENT HABIT SYSTEM</p>
+</div>
+<div id="toast"></div>
+
+<div id="content">
+
+  <!-- HOME -->
+  <div class="tab on" id="t-home">
+    <div class="sg">
+      <div class="sc"><div class="si">📋</div><div class="sv" id="s-habits">0</div><div class="sl">HABITS</div></div>
+      <div class="sc"><div class="si">📎</div><div class="sv" id="s-inv">0</div><div class="sl">INVENTORY</div></div>
+      <div class="sc"><div class="si">⭐</div><div class="sv" id="s-earn">0</div><div class="sl">EARNED</div></div>
+    </div>
+    <div class="c">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:11px;color:#94A3B8;font-weight:900;letter-spacing:1px">🫙 JAR PROGRESS</span>
+        <span style="font-size:11px;color:#818CF8" id="j-lbl">0 / 10</span>
+      </div>
+      <div class="pt"><div class="pf" id="j-fill" style="width:0%"></div></div>
+      <div style="font-size:11px;color:#F59E0B;margin-top:6px" id="j-nxt">🎁 Next milestone: 10 clips</div>
+    </div>
+    <div class="c">
+      <div class="sl">HOW IT WORKS</div>
+      <div style="display:flex;gap:10px;margin-bottom:10px"><span style="font-size:18px;flex-shrink:0">✅</span><div><b style="font-size:12px;color:#E2E8F0;display:block">Complete a habit</b><span style="font-size:11px;color:#64748B">Earn a random clip. 3% chance for 🌟 Gold!</span></div></div>
+      <div style="display:flex;gap:10px;margin-bottom:10px"><span style="font-size:18px;flex-shrink:0">📎</span><div><b style="font-size:12px;color:#E2E8F0;display:block">Select your clips</b><span style="font-size:11px;color:#64748B">2 same-color = T2 | 3 same or Gold = T3</span></div></div>
+      <div style="display:flex;gap:10px;margin-bottom:10px"><span style="font-size:18px;flex-shrink:0">🎰</span><div><b style="font-size:12px;color:#E2E8F0;display:block">Spin the wheel</b><span style="font-size:11px;color:#64748B">Earn rewards scaled to your active tier</span></div></div>
+      <div style="display:flex;gap:10px;margin-bottom:10px"><span style="font-size:18px;flex-shrink:0">🎊</span><div><b style="font-size:12px;color:#E2E8F0;display:block">Bonus round</b><span style="font-size:11px;color:#64748B">Land BONUS → discount wheel + 10-min habit challenge</span></div></div>
+      <div style="display:flex;gap:10px"><span style="font-size:18px;flex-shrink:0">🫙</span><div><b style="font-size:12px;color:#E2E8F0;display:block">Fill the jar</b><span style="font-size:11px;color:#64748B">Hit clip milestones for special prizes</span></div></div>
+    </div>
+    <div class="c" style="margin-bottom:0">
+      <div class="sl">TIER LEGEND</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="background:#0F172A;border-radius:8px;padding:10px;border-left:3px solid #3B82F6"><b style="font-size:12px;color:#3B82F6;display:block">Tier 1</b><span style="font-size:10px;color:#64748B">Default</span></div>
+        <div style="background:#0F172A;border-radius:8px;padding:10px;border-left:3px solid #16A34A"><b style="font-size:12px;color:#16A34A;display:block">Tier 2</b><span style="font-size:10px;color:#64748B">2 matching clips</span></div>
+        <div style="background:#0F172A;border-radius:8px;padding:10px;border-left:3px solid #EA580C"><b style="font-size:12px;color:#EA580C;display:block">Tier 3</b><span style="font-size:10px;color:#64748B">3 match or 1 Gold</span></div>
+        <div style="background:#0F172A;border-radius:8px;padding:10px;border-left:3px solid #DC2626"><b style="font-size:12px;color:#DC2626;display:block">Jackpot</b><span style="font-size:10px;color:#64748B">T3 exclusive</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HABITS -->
+  <div class="tab" id="t-habits">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div class="sl" style="margin-bottom:0">YOUR HABITS</div>
+      <button class="bp" style="padding:8px 14px;font-size:12px" onclick="openAdd()">+ ADD</button>
+    </div>
+    <div id="h-list"></div>
+  </div>
+
+  <!-- SPIN (always in DOM — canvas must not be destroyed) -->
+  <div class="tab" id="t-spin">
+    <div id="tpills"></div>
+    <div id="wc"><canvas id="mc" width="270" height="270" style="display:block;border-radius:50%;box-shadow:0 0 40px rgba(99,102,241,0.2)"></canvas></div>
+    <div id="phase-ui"></div>
+    <div id="bonus-sec" style="display:none"></div>
+    <div class="c" style="margin-bottom:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div class="sl" style="margin-bottom:0" id="inv-lbl">CLIP INVENTORY (0)</div>
+        <button id="clr-btn" onclick="clearSel()" style="display:none;background:none;border:none;color:#EF4444;font-size:11px;font-family:inherit">Clear</button>
+      </div>
+      <div id="inv-grid"></div>
+      <div id="sel-info" style="display:none;margin-top:10px;padding:8px 12px;background:#0F172A;border-radius:8px;font-size:12px"></div>
+    </div>
+  </div>
+
+  <!-- JARS -->
+  <div class="tab" id="t-jars">
+    <div class="sl">🫙 THE VAULT</div>
+    <div class="c">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span style="font-size:12px;color:#94A3B8">Total Clips Earned</span>
+        <span style="font-size:30px;font-weight:900;color:#818CF8" id="v-cnt">0</span>
+      </div>
+      <div class="pt" style="height:12px"><div class="pf" id="v-fill" style="width:0%;background:linear-gradient(90deg,#6D28D9,#818CF8,#22C55E)"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#475569;margin-top:4px">
+        <span id="v-prv">0</span><span id="v-nxt">10 clips</span>
+      </div>
+    </div>
+    <div class="sl">MILESTONES</div>
+    <div id="ms-list"></div>
+  </div>
+
+  <!-- SETUP -->
+  <div class="tab" id="t-setup">
+    <div class="sl">⚙️ SETUP</div>
+    <div class="c">
+      <div class="sl">REWARDS PER TIER</div>
+      <div id="rw-form"></div>
+    </div>
+    <div class="c">
+      <div class="sl">MANAGE HABITS</div>
+      <div id="mh-list"></div>
+    </div>
+    <div class="c" style="border-color:rgba(127,29,29,0.4);margin-bottom:0">
+      <div class="sl" style="color:#EF4444">DANGER ZONE</div>
+      <button class="bd" style="width:100%;padding:10px;font-size:12px" onclick="resetAll()">🗑️ Reset All Clips &amp; Progress</button>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- Add Habit Modal -->
+<div class="mo" id="add-modal">
+  <div class="mb">
+    <div style="font-size:13px;font-weight:900;color:#818CF8;margin-bottom:16px;letter-spacing:1px">NEW HABIT</div>
+    <input id="h-name" class="mi" placeholder="Habit name…" maxlength="60">
+    <input id="h-desc" class="mi" placeholder="Description (optional)…" maxlength="120">
+    <div class="row">
+      <button class="bc" onclick="closeAdd()">Cancel</button>
+      <button class="bp" onclick="saveHabit()">Add Habit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom nav -->
+<nav id="bnav">
+  <button class="nb on" data-tab="home" onclick="go('home')"><span class="ni">🏠</span><span class="nl">HOME</span></button>
+  <button class="nb" data-tab="habits" onclick="go('habits')"><span class="ni">📋</span><span class="nl">HABITS</span></button>
+  <button class="nb" data-tab="spin" onclick="go('spin')"><span class="ni">🎰</span><span class="nl">SPIN</span></button>
+  <button class="nb" data-tab="jars" onclick="go('jars')"><span class="ni">🫙</span><span class="nl">JAR</span></button>
+  <button class="nb" data-tab="setup" onclick="go('setup')"><span class="ni">⚙️</span><span class="nl">SETUP</span></button>
+</nav>
+
+<script>
+// ── Constants ────────────────────────────────────────────────────────────────
+const CC = ['red','blue','green','yellow','purple','orange'];
+const CH = {red:'#EF4444',blue:'#3B82F6',green:'#22C55E',yellow:'#EAB308',purple:'#A855F7',orange:'#F97316',gold:'#FBBF24'};
+const WS = ['T1','T2','T1','T3','T2','T1','T3','T2','T1','Bonus','T1','T2','T3','T1','Jackpot','T2','T1','T3','T2','T1'];
+const BS = ['FREE','25%','50%','75%','50%','25%','75%','FREE'];
+const SC = {T1:'#3B82F6',T2:'#16A34A',T3:'#EA580C',Jackpot:'#DC2626',Bonus:'#7C3AED'};
+const BC = {FREE:'#22C55E','25%':'#3B82F6','50%':'#F97316','75%':'#DC2626'};
+const MS = [10,25,50,100,200,500];
+const N=WS.length,BN=BS.length;
+
+// ── State ────────────────────────────────────────────────────────────────────
+let habits=[],clips=[],earned=0;
+let rw={T1:'Take a 10-min break 😌',T2:'Watch an episode 📺',T3:'Order your favourite meal 🍕',Jackpot:'Plan a weekend trip! 🌴'};
+let sel=[],phase='idle',res=null,bonus=null,tLeft=0;
+let sAng=0,bAng=0,rafId=null,tmrId=null,toastTm=null,curTab='home';
+
+// ── Storage ──────────────────────────────────────────────────────────────────
+const LS=localStorage;
+function save(){try{LS.setItem('hs_h',JSON.stringify(habits));LS.setItem('hs_c',JSON.stringify(clips));LS.setItem('hs_e',earned);LS.setItem('hs_r',JSON.stringify(rw));}catch(e){}}
+function load(){try{const h=LS.getItem('hs_h');if(h)habits=JSON.parse(h);const c=LS.getItem('hs_c');if(c)clips=JSON.parse(c);const e=LS.getItem('hs_e');if(e)earned=+e;const r=LS.getItem('hs_r');if(r)rw=JSON.parse(r);}catch(e){}}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function uid(){return Math.random().toString(36).slice(2,9)}
+function rc(){return Math.random()<.03?'gold':CC[Math.floor(Math.random()*CC.length)]}
+function tier(){
+  const s=clips.filter(c=>sel.includes(c.id));
+  if(!s.length)return 1;
+  if(s.some(c=>c.color==='gold'))return 3;
+  const ct={};s.forEach(c=>{ct[c.color]=(ct[c.color]||0)+1;});
+  const m=Math.max(...Object.values(ct));
+  return m>=3?3:m>=2?2:1;
+}
+function eff(landed,t){
+  if(landed==='Bonus')return'Bonus';
+  if(landed==='Jackpot')return t>=3?'Jackpot':'T'+t;
+  const n=+landed[1];return n<=t?landed:'T'+t;
+}
+function adjH(h,a){const n=parseInt(h.slice(1),16);return`rgb(${Math.min(255,Math.max(0,(n>>16)+a))},${Math.min(255,Math.max(0,((n>>8)&255)+a))},${Math.min(255,Math.max(0,(n&255)+a))})`}
+function msc(){
+  const nx=MS.find(m=>m>earned)||MS[MS.length-1];
+  const i=MS.findIndex(m=>m>=earned);
+  const pv=i>0?MS[i-1]:0;
+  return{nx,pv,pct:earned===0?0:Math.min(((earned-pv)/(nx-pv))*100,100)};
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg,type='ok'){
+  clearTimeout(toastTm);
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.style.background=type==='err'?'#7F1D1D':'#14532D';el.style.color='#fff';el.style.display='block';
+  toastTm=setTimeout(()=>el.style.display='none',2800);
+}
+
+// ── Canvas ───────────────────────────────────────────────────────────────────
+function dw(cv,segs,cm,ang){
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const cx=cv.width/2,cy=cv.height/2,r=Math.min(cx,cy)-10;
+  const arc=(2*Math.PI)/segs.length;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // glow
+  const og=ctx.createRadialGradient(cx,cy,r-2,cx,cy,r+8);
+  og.addColorStop(0,'rgba(129,140,248,0.25)');og.addColorStop(1,'rgba(129,140,248,0)');
+  ctx.beginPath();ctx.arc(cx,cy,r+8,0,2*Math.PI);ctx.fillStyle=og;ctx.fill();
+  segs.forEach((seg,i)=>{
+    const s=ang+i*arc-Math.PI/2,e=s+arc;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,s,e);ctx.closePath();
+    ctx.fillStyle=i%2===0?(cm[seg]||'#555'):adjH(cm[seg]||'#555',-25);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=1;ctx.stroke();
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(s+arc/2);ctx.translate(r*.63,0);ctx.rotate(Math.PI/2);
+    ctx.fillStyle='rgba(255,255,255,0.95)';ctx.font=`900 ${segs.length>10?10:12}px 'Courier New',monospace`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(seg==='Jackpot'?'JACK':seg==='Bonus'?'BNS':seg,0,0);ctx.restore();
+  });
+  // center
+  ctx.beginPath();ctx.arc(cx,cy,20,0,2*Math.PI);
+  const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,20);
+  cg.addColorStop(0,'#312E81');cg.addColorStop(1,'#0F172A');
+  ctx.fillStyle=cg;ctx.fill();ctx.strokeStyle='rgba(165,180,252,0.4)';ctx.lineWidth=1.5;ctx.stroke();
+  // pointer
+  ctx.beginPath();ctx.moveTo(cx,cy-r+4);ctx.lineTo(cx-10,cy-r-16);ctx.lineTo(cx+10,cy-r-16);ctx.closePath();
+  ctx.fillStyle='#EF4444';ctx.fill();ctx.strokeStyle='rgba(255,255,255,0.8)';ctx.lineWidth=1;ctx.stroke();
+}
+function finalAng(cur,idx,tot,mn){
+  const arc=(2*Math.PI)/tot;
+  const cn=((cur%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  const tn=((-(idx+.5)*arc)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+  let d=tn-cn;if(d<0)d+=2*Math.PI;
+  return cur+(mn+Math.floor(Math.random()*5))*2*Math.PI+d;
+}
+function anim(cv,segs,cm,getA,setA,from,to,dur,done){
+  const t0=performance.now();
+  function fr(now){
+    const p=Math.min((now-t0)/dur,1);
+    const ea=1-Math.pow(1-p,3);
+    const cur=from+(to-from)*ea;setA(cur);dw(cv,segs,cm,cur);
+    if(p<1)rafId=requestAnimationFrame(fr);else{setA(to);done();}
+  }
+  rafId=requestAnimationFrame(fr);
+}
+
+// ── Tab navigation ───────────────────────────────────────────────────────────
+function go(tab){
+  document.querySelectorAll('.tab').forEach(el=>{el.classList.remove('on');});
+  document.getElementById('t-'+tab).classList.add('on');
+  document.querySelectorAll('.nb').forEach(el=>el.classList.toggle('on',el.dataset.tab===tab));
+  curTab=tab;
+  if(tab==='home')rHome();
+  if(tab==='habits')rHabits();
+  if(tab==='spin'){rSpin();setTimeout(()=>dw(document.getElementById('mc'),WS,SC,sAng),60);}
+  if(tab==='jars')rJars();
+  if(tab==='setup')rSetup();
+}
+
+// ── Render Home ──────────────────────────────────────────────────────────────
+function rHome(){
+  document.getElementById('s-habits').textContent=habits.length;
+  document.getElementById('s-inv').textContent=clips.length;
+  document.getElementById('s-earn').textContent=earned;
+  const{nx,pct}=msc();
+  document.getElementById('j-lbl').textContent=`${earned} / ${nx}`;
+  document.getElementById('j-fill').style.width=pct+'%';
+  document.getElementById('j-nxt').textContent=`🎁 Next milestone: ${nx} clips`;
+}
+
+// ── Render Habits ────────────────────────────────────────────────────────────
+function rHabits(){
+  const el=document.getElementById('h-list');
+  if(!habits.length){el.innerHTML='<div style="text-align:center;padding:50px 20px;color:#475569"><div style="font-size:52px">📋</div><div style="font-size:13px;margin-top:10px">No habits yet</div><div style="font-size:11px;margin-top:4px">Add a habit to start earning clips</div></div>';return;}
+  el.innerHTML=habits.map(h=>`<div class="hi"><div style="flex:1;min-width:0"><div class="hn">${esc(h.name)}</div>${h.desc?`<div class="hd">${esc(h.desc)}</div>`:''}</div><button class="db" onclick="doHabit('${h.id}')">✓</button></div>`).join('');
+}
+
+// ── Render Spin ──────────────────────────────────────────────────────────────
+function rSpin(){
+  const t=tier();
+  // tier pills
+  document.getElementById('tpills').innerHTML=[{k:'T1',c:SC.T1,n:1},{k:'T2',c:SC.T2,n:2},{k:'T3',c:SC.T3,n:3},{k:'JACK',c:SC.Jackpot,n:3}].map(({k,c,n})=>{
+    const on=k==='JACK'?t>=3:t>=n;
+    return`<div class="tp" style="background:${on?c:'#1E293B'};color:${on?'#fff':'#475569'};border-color:${on?c:'#334155'}">${k}${on?' ✓':''}</div>`;
+  }).join('');
+  rPhase(t);rInv(t);
+}
+function rPhase(t){
+  const el=document.getElementById('phase-ui');
+  if(phase==='idle'){
+    const dis=clips.length===0;
+    el.innerHTML=`<button style="width:100%;padding:16px;background:${dis?'#1E293B':'linear-gradient(135deg,#6D28D9,#818CF8)'};color:#fff;border:none;border-radius:10px;font-size:17px;font-weight:900;cursor:${dis?'not-allowed':'pointer'};letter-spacing:2px;margin-bottom:12px;font-family:'Courier New',monospace;box-shadow:${dis?'none':'0 4px 20px rgba(109,40,217,0.4)'};" ${dis?'disabled':''} onclick="doSpin()">${dis?'⚠️ EARN CLIPS FIRST':'🎰  S P I N'}</button>`;
+  }else if(phase==='spinning'){
+    el.innerHTML='<div style="text-align:center;padding:14px;color:#818CF8;font-size:13px;font-weight:900;letter-spacing:3px;margin-bottom:12px">SPINNING...</div>';
+  }else if(phase==='result'&&res){
+    const bc=res.eff==='Jackpot'?'#DC2626':res.eff==='Bonus'?'#7C3AED':(SC[res.eff]||'#334155');
+    const nm=res.landed!==res.eff?`<div style="font-size:10px;color:#EAB308;margin-bottom:8px;padding:4px 8px;background:rgba(234,179,8,0.1);border-radius:4px">⚡ Near-miss! Saw ${res.landed}, awarded ${res.eff}</div>`:'';
+    el.innerHTML=`<div class="c" style="margin-bottom:12px;border-color:${bc}"><div style="font-size:10px;color:#64748B;margin-bottom:8px;letter-spacing:1px">RESULT</div><div style="display:flex;justify-content:space-between;font-size:11px;color:#94A3B8;margin-bottom:4px"><span>Landed: <b style="color:#E2E8F0">${res.landed}</b></span><span>Awarded: <b style="color:#818CF8">${res.eff}</b></span></div>${nm}<div style="font-size:18px;font-weight:900;color:#22C55E;margin-bottom:12px">🎁 ${esc(res.reward)}</div><button class="bc" style="width:100%;padding:11px;font-size:13px" onclick="resetSpin()">Continue →</button></div>`;
+  }else{el.innerHTML='';}
+}
+function rInv(t){
+  const grouped=[...CC,'gold'].map(c=>({c,items:clips.filter(x=>x.color===c)})).filter(g=>g.items.length);
+  document.getElementById('inv-lbl').textContent=`CLIP INVENTORY (${clips.length})`;
+  document.getElementById('clr-btn').style.display=sel.length?'block':'none';
+  if(!clips.length){
+    document.getElementById('inv-grid').innerHTML='<div style="color:#475569;font-size:12px;text-align:center;padding:12px 0">Complete habits to earn clips!</div>';
+  }else{
+    document.getElementById('inv-grid').innerHTML=grouped.map(g=>`<div style="margin-bottom:10px"><div style="font-size:9px;color:#64748B;margin-bottom:5px;text-transform:uppercase;letter-spacing:1px">${g.c} ×${g.items.length}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${g.items.map(clip=>{const on=sel.includes(clip.id);return`<div class="cc${on?' on':''}" data-id="${clip.id}" onclick="togSel('${clip.id}')" style="background:${CH[clip.color]||'#888'};border-color:${on?'#fff':'rgba(255,255,255,0.1)'};box-shadow:${on?`0 0 12px ${CH[clip.color]}99`:'none'}"></div>`;}).join('')}</div></div>`).join('');
+  }
+  const si=document.getElementById('sel-info');
+  if(sel.length){si.style.display='block';si.innerHTML=`<span style="color:#94A3B8">${sel.length} selected → </span><span style="font-weight:900;color:${SC['T'+t]||'#818CF8'}">T${t} ACTIVE</span>${t===3?'<span style="color:#DC2626;font-size:10px"> 🎰 Jackpot eligible!</span>':''}`;}
+  else si.style.display='none';
+}
+
+// ── Render Jars ──────────────────────────────────────────────────────────────
+function rJars(){
+  const{nx,pv,pct}=msc();
+  document.getElementById('v-cnt').textContent=earned;
+  document.getElementById('v-fill').style.width=pct+'%';
+  document.getElementById('v-prv').textContent=pv;
+  document.getElementById('v-nxt').textContent=nx+' clips';
+  document.getElementById('ms-list').innerHTML=MS.map((m,i)=>{
+    const done=earned>=m,curr=!done&&(i===0||earned>=MS[i-1]),cls=done?'done':curr?'curr':'lock';
+    return`<div class="mi-item ${cls}"><div style="font-size:22px;width:32px;text-align:center;flex-shrink:0">${done?'✅':curr?'🎯':'🔒'}</div><div style="flex:1"><div style="font-size:13px;font-weight:bold;color:#E2E8F0">${m} clips</div><div style="font-size:11px;color:#64748B;margin-top:2px">${done?'🎉 Reached!':curr?`${m-earned} to go`:'Locked'}</div></div><div style="font-size:18px">🎁</div></div>`;
+  }).join('');
+}
+
+// ── Render Setup ─────────────────────────────────────────────────────────────
+function rSetup(){
+  document.getElementById('rw-form').innerHTML=[{k:'T1',l:'TIER 1',c:SC.T1},{k:'T2',l:'TIER 2',c:SC.T2},{k:'T3',l:'TIER 3',c:SC.T3},{k:'Jackpot',l:'JACKPOT 🎰',c:SC.Jackpot}].map(({k,l,c})=>`<div style="margin-bottom:12px"><div style="font-size:10px;color:${c};margin-bottom:4px;font-weight:900;letter-spacing:1px">${l}</div><input class="mi" style="margin-bottom:0;border-color:${c}44" value="${esc(rw[k]||'')}" placeholder="${l} reward…" oninput="rw['${k}']=this.value;save()"></div>`).join('');
+  document.getElementById('mh-list').innerHTML=!habits.length?'<div style="color:#475569;font-size:12px">No habits yet</div>':habits.map(h=>`<div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #0F172A"><div><div style="font-size:12px;color:#E2E8F0">${esc(h.name)}</div>${h.desc?`<div style="font-size:10px;color:#64748B">${esc(h.desc)}</div>`:''}</div><button class="bd" style="padding:5px 10px;font-size:10px" onclick="delHabit('${h.id}')">Delete</button></div>`).join('');
+}
+
+// ── Game logic ───────────────────────────────────────────────────────────────
+function doHabit(id){
+  const color=rc();
+  clips.push({id:uid(),color});earned++;save();
+  toast(`📎 +1 ${color==='gold'?'🌟 GOLD ':''}"${color}" clip!`);
+  if(curTab==='habits')rHabits();
+  if(curTab==='spin')rSpin();
+  if(curTab==='home')rHome();
+}
+function togSel(id){
+  if(phase!=='idle')return;
+  const i=sel.indexOf(id);if(i>=0)sel.splice(i,1);else sel.push(id);
+  const t=tier();
+  document.getElementById('tpills').innerHTML=[{k:'T1',c:SC.T1,n:1},{k:'T2',c:SC.T2,n:2},{k:'T3',c:SC.T3,n:3},{k:'JACK',c:SC.Jackpot,n:3}].map(({k,c,n})=>{const on=k==='JACK'?t>=3:t>=n;return`<div class="tp" style="background:${on?c:'#1E293B'};color:${on?'#fff':'#475569'};border-color:${on?c:'#334155'}">${k}${on?' ✓':''}</div>`;}).join('');
+  rInv(t);rPhase(t);
+}
+function clearSel(){sel=[];rSpin();}
+function doSpin(){
+  if(phase!=='idle'||!clips.length)return;
+  const t=tier();phase='spinning';rPhase(t);
+  const idx=Math.floor(Math.random()*N);
+  const fa=finalAng(sAng,idx,N,5);
+  const cv=document.getElementById('mc');
+  anim(cv,WS,SC,()=>sAng,(v)=>{sAng=v;},sAng,fa,5000,()=>{
+    const landed=WS[idx],ef=eff(landed,t);
+    clips=clips.filter(c=>!sel.includes(c.id));sel=[];save();
+    if(ef==='Bonus'){phase='bonus_spin';rBonusSec();setTimeout(()=>spinBonus(t),80);}
+    else{res={landed,eff:ef,reward:rw[ef]||ef};phase='result';rPhase(tier());rInv(tier());}
+  });
+}
+function spinBonus(at){
+  const bc=document.getElementById('bc');
+  if(bc)dw(bc,BS,BC,bAng);
+  const idx=Math.floor(Math.random()*BN);
+  const fa=finalAng(bAng,idx,BN,4);
+  anim(bc,BS,BC,()=>bAng,(v)=>{bAng=v;},bAng,fa,3500,()=>{
+    const disc=BS[idx],cc=rc();
+    bonus={disc,cc,at};tLeft=600;phase='bonus_active';rBonusSec();startTmr();
+  });
+}
+function rBonusSec(){
+  const el=document.getElementById('bonus-sec');
+  if(!['bonus_spin','bonus_active','bonus_done'].includes(phase)){el.style.display='none';return;}
+  el.style.display='block';
+  let inner=`<div style="text-align:center;font-size:13px;font-weight:900;color:#A855F7;margin-bottom:10px;letter-spacing:1px">🎊 BONUS ROUND!</div><div id="bwc" style="display:flex;justify-content:center;margin-bottom:10px"><canvas id="bc" width="180" height="180" style="display:block;border-radius:50%;box-shadow:0 0 24px rgba(168,85,247,0.35)"></canvas></div>`;
+  if(phase==='bonus_spin'){inner+=`<div style="text-align:center;color:#818CF8;font-size:12px;letter-spacing:1px">SPINNING BONUS WHEEL...</div>`;}
+  else if(bonus){
+    inner+=`<div style="text-align:center;margin-bottom:8px"><span style="font-size:11px;color:#94A3B8">Discount: </span><span style="font-size:20px;font-weight:900;color:#A855F7">${bonus.disc}</span></div><div style="font-size:11px;color:#64748B;text-align:center;margin-bottom:10px">Complete any habit → earn a <span style="color:${CH[bonus.cc]||'#fff'};font-weight:bold">${bonus.cc}</span> clip</div>`;
+    if(phase==='bonus_active'){
+      const m=Math.floor(tLeft/60),s=String(tLeft%60).padStart(2,'0');
+      inner+=`<div id="btmr" style="font-size:32px;font-weight:900;text-align:center;color:${tLeft<60?'#EF4444':'#22C55E'};margin-bottom:10px;letter-spacing:2px">⏱ ${m}:${s}</div><button class="bp" style="width:100%;padding:13px;font-size:13px" onclick="claimB()">✅ Done! Claim ${bonus.cc} Clip</button>`;
+    }else{
+      inner+=`<div style="text-align:center;color:#EF4444;font-size:12px;margin-bottom:8px;letter-spacing:1px">⏰ TIME EXPIRED</div><div class="row"><button class="bp" style="padding:10px;font-size:12px" onclick="claimB()">Claim Anyway</button><button class="bc" style="padding:10px;font-size:12px" onclick="skipB()">Skip</button></div>`;
+    }
+  }
+  el.innerHTML=`<div class="c" style="margin-bottom:12px;border-color:#7C3AED">${inner}</div>`;
+  setTimeout(()=>{const bc=document.getElementById('bc');if(bc)dw(bc,BS,BC,bAng);},10);
+}
+function startTmr(){
+  clearInterval(tmrId);
+  tmrId=setInterval(()=>{
+    tLeft--;
+    if(phase==='bonus_active'){const te=document.getElementById('btmr');if(te){const m=Math.floor(tLeft/60),s=String(tLeft%60).padStart(2,'0');te.textContent=`⏱ ${m}:${s}`;te.style.color=tLeft<60?'#EF4444':'#22C55E';}}
+    if(tLeft<=0){clearInterval(tmrId);phase='bonus_done';rBonusSec();setTimeout(()=>{const bc=document.getElementById('bc');if(bc)dw(bc,BS,BC,bAng);},10);}
+  },1000);
+}
+function claimB(){
+  clearInterval(tmrId);
+  const color=bonus.cc,at=bonus.at;
+  clips.push({id:uid(),color});earned++;save();
+  res={landed:'Bonus',eff:'T'+at,reward:rw['T'+at]||'Bonus Reward',isBonus:true};
+  phase='result';bonus=null;
+  document.getElementById('bonus-sec').style.display='none';
+  rPhase(tier());rInv(tier());toast(`📎 Bonus ${color} clip! 🎉`);
+}
+function skipB(){
+  clearInterval(tmrId);const at=bonus.at;
+  res={landed:'Bonus',eff:'T'+at,reward:rw['T'+at]||'Reward',isBonus:true};
+  phase='result';bonus=null;
+  document.getElementById('bonus-sec').style.display='none';
+  rPhase(tier());rInv(tier());
+}
+function resetSpin(){
+  phase='idle';res=null;bonus=null;tLeft=0;clearInterval(tmrId);
+  document.getElementById('bonus-sec').style.display='none';
+  rSpin();setTimeout(()=>dw(document.getElementById('mc'),WS,SC,sAng),60);
+}
+
+// ── Habit CRUD ───────────────────────────────────────────────────────────────
+function openAdd(){document.getElementById('add-modal').classList.add('on');document.getElementById('h-name').focus();}
+function closeAdd(){document.getElementById('add-modal').classList.remove('on');document.getElementById('h-name').value='';document.getElementById('h-desc').value='';}
+function saveHabit(){
+  const name=document.getElementById('h-name').value.trim();if(!name)return;
+  const desc=document.getElementById('h-desc').value.trim();
+  habits.push({id:uid(),name,desc});save();closeAdd();rHabits();
+  if(curTab==='home')rHome();
+}
+function delHabit(id){habits=habits.filter(h=>h.id!==id);save();rSetup();if(curTab==='habits')rHabits();if(curTab==='home')rHome();}
+function resetAll(){
+  if(!confirm('Reset ALL clips and earned count? Cannot be undone.'))return;
+  clips=[];sel=[];earned=0;phase='idle';res=null;bonus=null;tLeft=0;clearInterval(tmrId);save();
+  toast('All clips reset','err');
+  if(curTab==='spin')resetSpin();rSetup();if(curTab==='home')rHome();if(curTab==='jars')rJars();
+}
+
+// ── Modal keyboard ───────────────────────────────────────────────────────────
+document.getElementById('h-name').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('h-desc').focus();});
+document.getElementById('h-desc').addEventListener('keydown',e=>{if(e.key==='Enter')saveHabit();});
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+load();
+rHome();rHabits();rJars();rSetup();
+setTimeout(()=>dw(document.getElementById('mc'),WS,SC,0),100);
+
+// ── Install prompt ───────────────────────────────────────────────────────────
+let dPr;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dPr=e;});
+
+// ── Service worker ───────────────────────────────────────────────────────────
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script>
+</body>
+</html>
